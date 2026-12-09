@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Preguntas Biblicas - apps 1.0: confere, campo a campo, que ui/dados/perguntas.js e igual aos 66 JSON
+"""Preguntas Biblicas - apps 1.1: confere, campo a campo, que ui/dados/perguntas.js e igual aos 66 JSON
 de dados/preguntas-es (id, question, options, correct, lesson, na mesma ordem) e que a referencia
-e o texto de cada versiculo sao os mesmos do site (dados/site/todas.js, copia do site), inclusive a
+e o texto de cada versiculo sao os mesmos do site (dados/site/todas.js, copia do site 1.1), inclusive a
 resposta certa guardada la de forma codificada.
+1.1: o texto de cada versiculo tambem e conferido com o VPL atualizado
+(fontes/rv1909-actualizada/rv1909-ortografia-actualizada_vpl.txt, Reina-Valera 1909 com ortografia atualizada).
 Uso (WSL, na raiz do repositorio):  python3 -B ferramentas/conferir_dados.py
 Saida final: "RESULTADO: OK, iguais" ou "RESULTADO: FALHOU".
 """
@@ -17,6 +19,7 @@ RAIZ = os.path.dirname(AQUI)  # raiz deste repositorio
 ES = os.path.join(RAIZ, "dados", "preguntas-es")
 SITE = os.path.join(RAIZ, "dados", "site")
 JS = os.path.join(RAIZ, "ui", "dados", "perguntas.js")
+VPL = os.path.join(RAIZ, "fontes", "rv1909-actualizada", "rv1909-ortografia-actualizada_vpl.txt")
 PREFIXO = "window.QUIZ_DADOS = "
 CAMPOS = ("id", "question", "options", "correct", "lesson")
 
@@ -27,7 +30,39 @@ def certo_do_site(q):
     return "ABC"[(q["c"] - (s % 3) + 3) % 3]
 
 
+def ler_vpl():
+    """1.1: {(n do livro, cap, vers): texto} do VPL atualizado. Os 66 codigos do VPL vem na ordem dos livros."""
+    rv, codigos = {}, []
+    for l in open(VPL, encoding="utf-8"):
+        m = re.match(r"^(\S+) (\d+):(\d+) ?(.*)$", l.rstrip("\r\n"))
+        if not m:
+            continue
+        if m.group(1) not in codigos:
+            codigos.append(m.group(1))
+        if m.group(4).strip():
+            rv[(len(codigos), int(m.group(2)), int(m.group(3)))] = m.group(4)
+    return rv, len(codigos)
+
+
+def texto_vpl(rv, num, verse):
+    """Mesmo formato do site: um versiculo = o texto; intervalo 13:8-9 = "8 <texto> 9 <texto>"."""
+    m = re.search(r"(\d+):(\d+)(?:-(\d+))?$", verse)
+    if not m:
+        return None
+    cap, ini = int(m.group(1)), int(m.group(2))
+    fim = int(m.group(3) or ini)
+    if fim == ini:
+        return rv.get((num, cap, ini))
+    partes = []
+    for v in range(ini, fim + 1):
+        if (num, cap, v) not in rv:
+            return None
+        partes.append(f"{v} {rv[(num, cap, v)]}")
+    return " ".join(partes)
+
+
 def main():
+    rv, n_livros_vpl = ler_vpl()
     linha = next(l for l in open(JS, encoding="utf-8").read().splitlines() if l.startswith(PREFIXO))
     app = json.loads(linha[len(PREFIXO):].rstrip(";"))
     meta = json.loads(re.search(r"QUIZ\.livros = (\[.*\]);", open(os.path.join(SITE, "livros.js"), encoding="utf-8").read()).group(1))
@@ -67,11 +102,16 @@ def main():
                 erros.append(f"{o['id']}: referencia diferente do site")
             if a["text"] != s["t"]:
                 erros.append(f"{o['id']}: texto do versiculo diferente do site")
+            campos += 1
+            if a["text"] != texto_vpl(rv, livro["num"], a["verse"]):
+                erros.append(f"{o['id']}: texto do versiculo diferente do VPL atualizado")
             if certo_do_site(s) != o["correct"]:
                 erros.append(f"{o['id']}: resposta certa diferente do site")
     total_app = sum(len(l["perguntas"]) for l in app["livros"])
     print(f"JSON: {len(arquivos)} livros, {total_json} perguntas")
     print(f"App:  {len(app['livros'])} livros, {total_app} perguntas (campo total = {app['total']}), {campos} campos conferidos")
+    if n_livros_vpl != 66:
+        erros.append(f"VPL com {n_livros_vpl} livros")
     if not (total_app == total_json == app["total"] == 1338):
         erros.append("totais diferentes de 1338")
     for e in erros[:30]:

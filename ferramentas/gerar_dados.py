@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Preguntas Biblicas - apps 1.0: gera ui/dados/perguntas.js.
+"""Preguntas Biblicas - apps 1.1: gera ui/dados/perguntas.js.
 
-Fontes (deste repositorio, so leitura):
+Fontes (deste repositorio, so leitura; copiadas do site 1.1, branch rv1909-actualizada):
   dados/preguntas-es/NN-XXX.json          as 1.338 perguntas em espanhol (id, question, options, correct, lesson)
   dados/site/livros.js                    nomes dos livros em espanhol (mesmos do site /preguntas-biblicas/)
-  dados/site/todas.js                     referencia e texto do versiculo (Reina-Valera 1909, dominio publico), como no site
+  dados/site/todas.js                     referencia e texto do versiculo (Reina-Valera 1909, ortografia atualizada,
+                                          dominio publico), como no site; conferido com fontes/rv1909-actualizada/
 Campos internos do JSON ("note", "ref") nao vao para o app; "ref" ja esta dentro de "verse" (copiado do site).
 Uso (WSL, na raiz do repositorio):  python3 -B ferramentas/gerar_dados.py
 """
@@ -59,7 +60,7 @@ def main():
     os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
     with open(SAIDA, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("/* Preguntas Biblicas - generado por ferramentas/gerar_dados.py desde dados/preguntas-es (66 JSON) "
-                 "y los versiculos del sitio (Reina-Valera 1909, dominio publico). No editar a mano. */\n")
+                 "y los versiculos del sitio (Reina-Valera 1909, ortografia actualizada, dominio publico). No editar a mano. */\n")
         fh.write(PREFIXO + json.dumps(dados, ensure_ascii=False, separators=(",", ":")) + ";\n")
     print(f"livros={len(livros)} perguntas={total} saida={SAIDA}")
 
