@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!-- Preguntas Biblicas apps 1.0: teste do sorteio sem repetir e do fluxo da tela (nao vai para os apps).
+     Copiado do teste do Bible Quiz. Abra no navegador ou rode ferramentas\testes.ps1 (Edge headless). -->
+<html lang="es"><head><meta charset="utf-8"><title>Prueba del sorteo</title></head>
+<body><pre id="r">running...</pre>
+<script src="../ui/dados/perguntas.js"></script>
+<script src="../ui/js/sorteio.js"></script>
+<script>
+(function () {
+  var S = window.QuizSorteio, D = window.QUIZ_DADOS, linhas = [], falhas = 0;
+  function ok(cond, msg) { linhas.push((cond ? "OK    " : "FALHA ") + msg); if (!cond) falhas++; }
+  function ids(filtro) {
+    var r = [];
+    D.livros.forEach(function (l) { if (filtro(l)) l.perguntas.forEach(function (q) { r.push(q.id); }); });
+    return r;
+  }
+  function conferir(nome, lista, n, guardarNoMeio) {
+    var s = new S.Sorteio(lista), vistos = {}, naVolta = 0, repetiu = 0, voltasCompletas = 0, incompleta = 0, coladas = 0, anterior = null;
+    for (var i = 0; i < n; i++) {
+      if (guardarNoMeio && i === Math.floor(n / 2)) {
+        var salvo = JSON.parse(JSON.stringify(s.estado)); /* fecha e abre o app */
+        s = new S.Sorteio(lista, salvo);
+      }
+      var id = s.proximo();
+      if (s.recomecou) {
+        if (naVolta !== lista.length) incompleta++; else voltasCompletas++;
+        vistos = {}; naVolta = 0;
+      }
+      if (vistos[id]) repetiu++;
+      if (id === anterior) coladas++;
+      vistos[id] = 1; naVolta++; anterior = id;
+    }
+    ok(repetiu === 0, nome + ": " + n + " sorteios, " + lista.length + " perguntas, " + repetiu + " repetidas antes de acabar a volta");
+    ok(incompleta === 0, nome + ": " + voltasCompletas + " volta(s) completa(s), todas com as " + lista.length + " perguntas");
+    ok(coladas === 0, nome + ": nenhuma pergunta saiu duas vezes seguidas");
+  }
+  var geral = ids(function () { return true; });
+  var mateus = ids(function (l) { return l.num === 40; });
+  var judas = ids(function (l) { return l.num === 65; });
+  ok(geral.length === 1338, "dados: " + geral.length + " perguntas no total (esperado 1338)");
+  conferir("General", geral, 200, false);
+  conferir("General (fecha e abre no meio)", geral, 200, true);
+  conferir("General (2 voltas inteiras)", geral, 2 * geral.length + 1, true);
+  conferir("Mateo", mateus, 200, false);
+  conferir("Mateo (fecha e abre no meio)", mateus, 200, true);
+  conferir("Judas", judas, 200, false);
+  conferir("Antiguo Testamento", ids(function (l) { return l.testamento === "AT"; }), 200, false);
+  conferir("Nuevo Testamento", ids(function (l) { return l.testamento === "NT"; }), 200, false);
+  var ruim = new S.Sorteio(mateus, { ordem: ["XXX-001"], pos: 5 });
+  ok(ruim.estado.pos === 0 && ruim.estado.ordem.length === mateus.length, "estado guardado invalido e trocado por uma fila nova");
+  var perm = {};
+  for (var k = 0; k < 600; k++) perm[S.embaralhar([0, 1, 2]).join("")] = 1;
+  ok(Object.keys(perm).length === 6, "opcoes A/B/C: as 6 ordens possiveis aparecem em 600 embaralhamentos");
+  var sp = new S.Sorteio(judas);
+  for (var z = 0; z < judas.length; z++) { sp.proximo(); sp.estado.aberta = false; sp.estado.acertos += 1; }
+  ok(sp.acabou() && sp.respondidas() === judas.length, "placar: a volta acaba depois da ultima resposta");
+  var sp2 = new S.Sorteio(judas, JSON.parse(JSON.stringify(sp.estado)));
+  ok(sp2.acabou() && sp2.estado.acertos === judas.length, "placar: acertos guardados ao fechar e abrir");
+  sp2.proximo();
+  ok(sp2.estado.acertos === 0 && sp2.estado.pos === 1, "placar: ao jogar de novo, o placar zera");
+
+  function fim() {
+    linhas.push(falhas === 0 ? "RESULTADO: PASSOU" : "RESULTADO: FALHOU (" + falhas + ")");
+    document.getElementById("r").textContent = linhas.join("\n");
+    document.title = falhas === 0 ? "PASSOU" : "FALHOU";
+  }
+  function acharQ(livro, txt) {
+    var q = null;
+    D.livros[livro - 1].perguntas.forEach(function (p) { if (p.question === txt) q = p; });
+    return q;
+  }
+  /* Fluxo na tela (iframe): Judas, 6 perguntas, acerta 5 e erra 1. */
+  var fr = document.createElement("iframe");
+  fr.style.width = "412px"; fr.style.height = "915px";
+  fr.src = "../ui/index.html?tema=claro#quiz/livro-65";
+  fr.onload = function () {
+    try {
+      var w = fr.contentWindow, d = w.document;
+      for (var k = 0; k < 6; k++) {
+        var q = acharQ(65, d.getElementById("pergunta").textContent);
+        var certa = ["A", "B", "C"].indexOf(q.correct);
+        var alvo = k === 2 ? (certa + 1) % 3 : certa;
+        if (k === 0) ok(d.getElementById("textoDica").textContent === "Pista: lea " + q.verse, "tela: dica \"" + d.getElementById("textoDica").textContent + "\"");
+        var bts = d.getElementById("opcoes").children;
+        for (var b = 0; b < bts.length; b++) if (+bts[b].getAttribute("data-original") === alvo) bts[b].click();
+        if (k === 2) ok(d.querySelector(".opcao.errada") && d.querySelector(".opcao.certa") && /^✗ Esta vez no/.test(d.getElementById("veredito").textContent), "tela: resposta errada fica vermelha e a certa verde");
+        if (k === 5) ok(d.getElementById("btnProxima").textContent.indexOf("Ver el resultado") === 0, "tela: na ultima pergunta o botao diz Ver el resultado");
+        ok(!d.getElementById("barraProxima").hidden, "tela: botao Siguiente aparece depois de responder (" + (k + 1) + ")");
+        d.getElementById("btnProxima").click();
+      }
+      ok(!d.getElementById("telaFim").hidden, "tela: placar final aparece quando acabam as perguntas");
+      var frase = d.getElementById("fimFrase").textContent;
+      ok(frase === "Judas: acertó 5 de 6.", "tela: placar final diz \"" + frase + "\"");
+      ok(d.getElementById("btnOutro").textContent === "Elegir otro libro", "tela: botao Elegir otro libro");
+      d.getElementById("btnDeNovo").click();
+      ok(!d.getElementById("telaQuiz").hidden && d.getElementById("placar").textContent === "Aciertos: 0 de 0", "tela: Jugar de nuevo recomeca com placar zerado");
+
+      var T = w.QuizTeste, nt30 = [], at30 = [];
+      D.livros.forEach(function (l) { if (l.perguntas.length === 30) (l.testamento === "NT" ? nt30 : at30).push(l.num); });
+      ok(T.feitos["65"] === 5, "desafio: Judas marcado como terminado com 5 certas");
+      var vistos = {};
+      for (var r = 0; r < 60; r++) {
+        var s = T.sugerir("livro-65");
+        var nnum = parseInt(s.modo.slice(6), 10);
+        vistos[nnum] = 1;
+        if (nt30.indexOf(nnum) < 0) { ok(false, "desafio: sugeriu " + s.modo + ", que nao e livro do NT com 30"); break; }
+      }
+      ok(Object.keys(vistos).length > 1, "desafio: a sugestao varia (" + Object.keys(vistos).length + " livros do NT com 30 perguntas em 60 sorteios)");
+      nt30.forEach(function (n) { T.feitos[n] = 30; });
+      ok(T.sugerir("livro-65").modo === "nt", "desafio: com todos os livros de 30 do NT terminados, sugere o Nuevo Testamento (" + T.sugerir("livro-65").texto + ")");
+      var sg = T.sugerir("livro-1");
+      ok(sg.modo.indexOf("livro-") === 0 && sg.modo !== "livro-1" && at30.indexOf(parseInt(sg.modo.slice(6), 10)) >= 0, "desafio: depois de Genesis (Génesis) sugere outro livro do AT com 30 (" + sg.texto + ")");
+      ok(T.sugerir("nt").modo === "geral" && T.sugerir("at").modo === "geral", "desafio: depois de AT ou NT sugere General");
+      ok(T.sugerir("geral").botao.indexOf("Jugar General otra vez") === 0, "desafio: depois de General, Jugar General otra vez");
+      nt30.forEach(function (n) { delete T.feitos[n]; });
+      w.location.hash = "#quiz/livro-64";
+      setTimeout(function () {
+        try {
+          for (var k2 = 0; k2 < 6; k2++) {
+            var q2 = acharQ(64, d.getElementById("pergunta").textContent);
+            var c2 = ["A", "B", "C"].indexOf(q2.correct), b2 = d.getElementById("opcoes").children;
+            for (var j = 0; j < b2.length; j++) if (+b2[j].getAttribute("data-original") === c2) b2[j].click();
+            d.getElementById("btnProxima").click();
+          }
+          ok(d.getElementById("fimFrase").textContent === "3 Juan: acertó 6 de 6.", "tela: 3 Juan termina com 6 de 6");
+          var conv = d.getElementById("fimDesafio").textContent;
+          var mm = /^Próximo desafío: ¿qué tal (.+), con 30 preguntas\?$/.exec(conv);
+          ok(!!mm, "tela: convite aparece: \"" + conv + "\"");
+          var nome = mm ? mm[1] : "?";
+          d.getElementById("btnDesafio").click();
+          setTimeout(function () {
+            try {
+              ok(!d.getElementById("telaQuiz").hidden && d.getElementById("indicador").textContent === nome + " · 1 de 30",
+                "tela: Acepte el desafío abre " + nome + " (" + d.getElementById("indicador").textContent + ")");
+              w.location.hash = "#livros";
+              setTimeout(function () {
+                var f64 = d.getElementById("feito-64"), f65 = d.getElementById("feito-65");
+                ok(!f64.hidden && f64.textContent === "✓ 6/6" && !f65.hidden && f65.textContent === "✓ 5/6",
+                  "lista: livros terminados com marca (3 Juan " + f64.textContent + ", Judas " + f65.textContent + ")");
+                ok(d.getElementById("feito-40").hidden, "lista: Mateo (nao terminado) sem marca");
+                versos();
+              }, 100);
+            } catch (e) { ok(false, "tela: erro no desafio: " + e.message); fim(); }
+          }, 100);
+        } catch (e) { ok(false, "tela: erro no desafio: " + e.message); fim(); }
+      }, 100);
+    } catch (e) {
+      ok(false, "tela: erro no fluxo: " + e.message);
+      fim();
+    }
+  };
+  function versos() {
+    fr.onload = function () {
+      try {
+        var sups = fr.contentWindow.document.querySelectorAll("#respTexto sup.vn");
+        var ns = Array.prototype.map.call(sups, function (s) { return s.textContent; }).join(",");
+        ok(ns === "8,9", "versiculos: Génesis 13:8-9 mostra os numeros 8 e 9 sobrescritos (" + ns + ")");
+        var txt = fr.contentWindow.document.getElementById("respTexto").textContent;
+        var orig = null;
+        D.livros[0].perguntas.forEach(function (p) { if (p.id === "GEN-010") orig = p.text; });
+        ok(txt === orig.replace(/(^|\s)(8|9)\s/g, "$1$2"), "versiculos: o texto continua o mesmo (so o numero virou sobrescrito)");
+        var ind = fr.contentWindow.QuizIndicarTexto();
+        ok(ind.indexOf("Descargue aquí:\nAndroid (celular): https://github.com/RomuloCSR/preguntas-biblicas-celular-android-apk\nWindows (computadora): https://github.com/RomuloCSR/preguntas-biblicas-windows-app\nLinux (computadora): https://github.com/RomuloCSR/preguntas-biblicas-linux-app\n\nJuegue en el sitio: https://www.biblialivre.app.br/preguntas-biblicas/\n") > 0 && !/\.apk|releases/.test(ind) && /PayPal: rocosari@gmail\.com$/.test(ind) && !/PIX/i.test(ind), "Recomendar la app: 3 links dos apps, site e PayPal, sem PIX e sem linha do .apk");
+        var sob = fr.contentWindow.document.getElementById("sobre").innerHTML;
+        ok(sob.indexOf('href="https://github.com/RomuloCSR/preguntas-biblicas-windows-app"') > 0 && sob.indexOf('href="https://github.com/RomuloCSR/preguntas-biblicas-windows-app/issues"') > 0 && !/bible-quiz|RomuloCSR\/preguntas-biblicas["<\/]/.test(sob) && sob.indexOf('Versión de la app 1.0') > 0 && sob.indexOf('¿Encontró un error? Avise solo por GitHub, en la pestaña') > 0, "Acerca de: GitHub e Issues de preguntas-biblicas-windows-app, versao 1.0");
+      } catch (e) { ok(false, "versiculos: erro: " + e.message); }
+      fim();
+    };
+    fr.src = "../ui/index.html?tema=claro&q=GEN-010&resp=certa#quiz/geral";
+  }
+  document.body.appendChild(fr);
+})();
+</script></body></html>
