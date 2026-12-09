@@ -506,7 +506,7 @@
   function textoIndicar() {
     return "Preguntas Bíblicas - Sabiduría y Conocimiento\n" +
       milhar(D.total) + " preguntas de los 66 libros de la Biblia, con pista y el versículo.\n" +
-      "Texto bíblico: Reina-Valera 1909 (dominio público).\n" +
+      "Texto bíblico: Reina-Valera 1909, ortografía actualizada (dominio público).\n" +
       "Gratis, sin anuncios y funciona sin internet.\n\n" +
       "Descargue aquí:\n" +
       "Android (celular): " + LINK_ANDROID + "\n" +

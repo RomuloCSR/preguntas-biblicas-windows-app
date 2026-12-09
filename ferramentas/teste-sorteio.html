@@ -162,7 +162,7 @@
         var ind = fr.contentWindow.QuizIndicarTexto();
         ok(ind.indexOf("Descargue aquí:\nAndroid (celular): https://github.com/RomuloCSR/preguntas-biblicas-celular-android-apk\nWindows (computadora): https://github.com/RomuloCSR/preguntas-biblicas-windows-app\nLinux (computadora): https://github.com/RomuloCSR/preguntas-biblicas-linux-app\n\nJuegue en el sitio: https://www.biblialivre.app.br/preguntas-biblicas/\n") > 0 && !/\.apk|releases/.test(ind) && /PayPal: rocosari@gmail\.com$/.test(ind) && !/PIX/i.test(ind), "Recomendar la app: 3 links dos apps, site e PayPal, sem PIX e sem linha do .apk");
         var sob = fr.contentWindow.document.getElementById("sobre").innerHTML;
-        ok(sob.indexOf('href="https://github.com/RomuloCSR/preguntas-biblicas-windows-app"') > 0 && sob.indexOf('href="https://github.com/RomuloCSR/preguntas-biblicas-windows-app/issues"') > 0 && !/bible-quiz|RomuloCSR\/preguntas-biblicas["<\/]/.test(sob) && sob.indexOf('Versión de la app 1.0') > 0 && sob.indexOf('¿Encontró un error? Avise solo por GitHub, en la pestaña') > 0, "Acerca de: GitHub e Issues de preguntas-biblicas-windows-app, versao 1.0");
+        ok(sob.indexOf('href="https://github.com/RomuloCSR/preguntas-biblicas-windows-app"') > 0 && sob.indexOf('href="https://github.com/RomuloCSR/preguntas-biblicas-windows-app/issues"') > 0 && !/bible-quiz|RomuloCSR\/preguntas-biblicas["<\/]/.test(sob) && sob.indexOf('Versión de la app 1.1') > 0 && sob.indexOf('¿Encontró un error? Avise solo por GitHub, en la pestaña') > 0, "Acerca de: GitHub e Issues de preguntas-biblicas-windows-app, versao 1.1");
       } catch (e) { ok(false, "versiculos: erro: " + e.message); }
       fim();
     };

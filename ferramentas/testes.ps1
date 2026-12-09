@@ -1,14 +1,14 @@
-﻿# Preguntas Biblicas para Windows 1.0: testes por script (rode depois de compilar.ps1 e empacotar.ps1).
+﻿# Preguntas Biblicas para Windows 1.1: testes por script (rode depois de compilar.ps1 e empacotar.ps1).
 #  1. Teste do sorteio e do fluxo da tela (teste-sorteio.html no Edge headless).
 #  2. Capturas no Edge (WebView do Edge, o mesmo motor do WebView2): PC 1360x768.
 #  3. App Windows de verdade: abre o PreguntasBiblicas.exe do zip, tira o print de cada tela e testa "Recomendar la app".
 #  4. Palabras proibidas (nino/nina/ninez/infancia, Reina-Valera sem 1909, 1960, NVI, PIX, vosotros) nos textos de tela, pacote, README e RELEASE.md = 0.
-# Saida: release-1.0\_capturas\ e release-1.0\_capturas\resultado-testes.txt (fora do git)
+# Saida: release-1.1\_capturas\ e release-1.1\_capturas\resultado-testes.txt (fora do git)
 # Uso: powershell -ExecutionPolicy Bypass -File ferramentas\testes.ps1
 $ErrorActionPreference = 'Continue'
 $app   = Split-Path -Parent $PSScriptRoot  # raiz deste repositorio
 $raiz  = $app
-$out   = Join-Path $raiz 'release-1.0\_capturas'
+$out   = Join-Path $raiz 'release-1.1\_capturas'
 New-Item -ItemType Directory -Force $out | Out-Null
 $edge  = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
 $perfil = Join-Path $env:TEMP 'preguntasbiblicas-edge-perfil'
@@ -63,7 +63,7 @@ $n = (Get-ChildItem $out -Filter 'edge-*.png').Count
 L "2. Capturas Edge (PC 1360x768): $n arquivos"
 
 # ---------- 3. App Windows de verdade ----------
-$zip = Join-Path $raiz 'release-1.0\PreguntasBiblicas-Windows.zip'
+$zip = Join-Path $raiz 'release-1.1\PreguntasBiblicas-Windows.zip'
 $tmp = Join-Path $env:TEMP 'preguntasbiblicas-win-teste'
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 Expand-Archive $zip $tmp
@@ -91,13 +91,13 @@ L "3. Recomendar la app no Windows: $($ind -join ' | ')"
 
 # ---------- 4. Palavras proibidas ----------
 # Tudo o que aparece na tela e nos pacotes (o texto biblico e conferido a parte: so informacao).
-# "Reina-Valera" so pode aparecer seguido de " 1909".
-$proibidas = '\bni[ñn][oa]s?\b', 'ni[ñn]ez', 'infancia', 'Reina-Valera(?! 1909)', '1960', '\bNVI\b', '\bPIX\b', 'vosotros', 'crian', 'youtube', 'adsense', 'bible-quiz', 'BibleQuiz'
+# "Reina-Valera" so pode aparecer seguido de " 1909" (ou "-1909" no link do projeto reina-valera-1909-ortografia-actualizada).
+$proibidas = '\bni[ñn][oa]s?\b', 'ni[ñn]ez', 'infancia', 'Reina-Valera(?![ -]1909)', '1960', '\bNVI\b', '\bPIX\b', 'vosotros', 'crian', 'youtube', 'adsense', 'bible-quiz', 'BibleQuiz'
 $arquivos = @(Get-ChildItem (Join-Path $app 'ui') -Recurse -File | Where-Object { $_.Name -ne 'perguntas.js' -and $_.Extension -ne '.png' })
 $arquivos += Get-ChildItem (Join-Path $app 'windows\src\app.cpp')
 $arquivos += Get-ChildItem (Join-Path $app 'README.md')
 $arquivos += Get-ChildItem (Join-Path $app 'windows') -File -Filter *.ps1
-$arquivos += Get-ChildItem (Join-Path $raiz 'release-1.0\RELEASE.md') -ErrorAction SilentlyContinue
+$arquivos += Get-ChildItem (Join-Path $raiz 'release-1.1\RELEASE.md') -ErrorAction SilentlyContinue
 $arquivos += Get-ChildItem (Join-Path $tmp 'PreguntasBiblicas\LEAME.txt')
 $achou = 0
 foreach ($f in $arquivos) {
@@ -111,6 +111,6 @@ foreach ($f in $arquivos) {
 L "4. Palavras proibidas e PIX nos textos do app, pacote, README e release ($($arquivos.Count) arquivos): $achou"
 # Dados das perguntas: perguntas, respostas e licoes (o texto biblico RV1909 e copiado como esta).
 $js = [IO.File]::ReadAllText((Join-Path $app 'ui\dados\perguntas.js'), [Text.Encoding]::UTF8)
-$info = foreach ($p in 'Reina-Valera(?! 1909)', '1960', '\bNVI\b', '\bPIX\b', 'vosotros', '\bni[ñn][oa]s?\b') { "$p=$([regex]::Matches($js, $p).Count)" }
+$info = foreach ($p in 'Reina-Valera(?![ -]1909)', '1960', '\bNVI\b', '\bPIX\b', 'vosotros', '\bni[ñn][oa]s?\b') { "$p=$([regex]::Matches($js, $p).Count)" }
 L "   (perguntas.js, so informacao, inclui o texto biblico: $($info -join ', '))"
 [IO.File]::WriteAllText((Join-Path $out 'resultado-testes.txt'), ($log -join "`r`n"), (New-Object Text.UTF8Encoding $false))

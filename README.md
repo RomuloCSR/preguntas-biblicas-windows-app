@@ -52,7 +52,7 @@ Sí. Windows muestra este aviso con cualquier programa nuevo que no está firmad
 * Las preguntas salen **sin repetir**, y su progreso se guarda en la computadora.
 * **4 colores** y modo **claro u oscuro**.
 * El botón **Recomendar la app** copia la invitación para pegarla en WhatsApp o en un correo.
-* **Texto bíblico:** Reina-Valera 1909, una Biblia en español de dominio público.
+* **Texto bíblico:** Reina-Valera 1909 (ortografía actualizada), una Biblia en español de dominio público. Solo se actualizó la ortografía del texto de 1909 (por ejemplo, «fué» pasó a «fue»); las palabras y el sentido no cambiaron. Proyecto: [reina-valera-1909-ortografia-actualizada](https://github.com/RomuloCSR/reina-valera-1909-ortografia-actualizada).
 * **Gratis, sin anuncios, sin registro, sin recoger datos, y funciona sin internet.**
 
 ## Enlaces
@@ -76,11 +76,12 @@ Todo lo que la app necesita está en este repositorio; no se lee nada de otras c
 | `ui/` | la pantalla de preguntas (HTML, CSS y JavaScript); `ui/dados/perguntas.js` se genera, no lo edite a mano |
 | `windows/src/app.cpp` | la ventana de Windows (WebView2) que abre `ui/index.html` |
 | `windows/kit/` | archivos del SDK Microsoft WebView2 (`WebView2.h` y `WebView2Loader.dll`) |
-| `windows/compilar.ps1` / `windows/empacotar.ps1` | crean `PreguntasBiblicas.exe` / `release-1.0\PreguntasBiblicas-Windows.zip` |
+| `windows/compilar.ps1` / `windows/empacotar.ps1` | crean `PreguntasBiblicas.exe` / `release-1.1\PreguntasBiblicas-Windows.zip` |
 | `windows/capturar-janela.ps1` / `windows/testar-indicar.ps1` | prueba: captura de la ventana real / prueba de "Recomendar la app" |
 | `dados/preguntas-es/` | las preguntas, un archivo JSON por libro (01-GEN a 66-REV) |
 | `dados/site/` | `livros.js` (nombres de los libros) y `todas.js` (referencia y texto del versículo), copiados del sitio |
-| `ferramentas/gerar_dados.py` / `ferramentas/conferir_dados.py` | crean / comprueban `ui/dados/perguntas.js` desde `dados/` |
+| `fontes/rv1909-actualizada/` | el texto Reina-Valera 1909 con ortografía actualizada (CC0); vea su `LEIA-ME.md` |
+| `ferramentas/gerar_dados.py` / `ferramentas/conferir_dados.py` | crean / comprueban `ui/dados/perguntas.js` desde `dados/` (y cada versículo contra `fontes/rv1909-actualizada/`) |
 | `ferramentas/gerar-icones.ps1` | crea `windows/src/quiz.ico` desde `ui/imagens/icone.png` |
 | `ferramentas/testes.ps1` | todas las pruebas: sorteo, capturas en Edge, la app real, palabras prohibidas |
 
@@ -93,8 +94,8 @@ powershell -ExecutionPolicy Bypass -File windows\empacotar.ps1
 powershell -ExecutionPolicy Bypass -File ferramentas\testes.ps1
 ```
 
-La comprobación debe decir `RESULTADO: OK, iguais`. El zip va a `release-1.0\PreguntasBiblicas-Windows.zip` y las capturas a
-`release-1.0\_capturas\` (los dos fuera de git). La app guarda sus datos en `%LOCALAPPDATA%\PreguntasBiblicas`.
+La comprobación debe decir `RESULTADO: OK, iguais`. El zip va a `release-1.1\PreguntasBiblicas-Windows.zip` y las capturas a
+`release-1.1\_capturas\` (los dos fuera de git). La app guarda sus datos en `%LOCALAPPDATA%\PreguntasBiblicas`.
 
 ## Licencia
 
